@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Idiomas">
+<title>Idiomas do Gabriel</title>
+<style>
+:root{--bg:#f6f5f4;--card:#fff;--tx:#2d2a2e;--ac:#55505c;--sh:#dcd9df;color-scheme:light dark}
+body.it{--bg:#f8f1ea;--ac:#ae5336;--sh:#e6d3c5}
+body.ko{--bg:#f0eff3;--ac:#70648a;--sh:#d6d2df}
+@media(prefers-color-scheme:dark){:root,body.it,body.ko{--bg:#1c1a1e;--card:#29262c;--tx:#f1eef3;--sh:#141216}}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 ui-rounded,-apple-system,sans-serif}
+main{max-width:440px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 18px 50px}
+button,label.b{display:block;box-sizing:border-box;width:100%;margin:12px 0;padding:15px;border:2px solid var(--sh);border-bottom-width:5px;border-radius:18px;background:var(--card);color:var(--tx);font:600 17px ui-rounded,-apple-system,sans-serif;text-align:center}
+button.p{background:var(--ac);border-color:rgba(0,0,0,.2);color:#fff}
+button:disabled{opacity:.45}
+button.ok{background:#3f7d4e;color:#fff;opacity:1}
+button.no{background:#a83c3c;color:#fff;opacity:1}
+.big{font-size:46px;font-weight:700;text-align:center;margin:18px 0}
+p.c{text-align:center}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+// item: [texto, resposta, dica, fala]
+const L={
+it:{nome:"Italiano",corte:75,voz:"it-IT",mod:[
+["Vogais e sons",[["ci","tchi","Como em cinema","ci"],["chi","qui","O h endurece o c","chi"],["gi","dji","Como em giorno","gi"],["gli","lhi","Parecido com o lh","gli"],["gn","nh","Como em gnocchi","gnocchi"],["sci","chi","Som de x ou ch","sci"],["zz","ts","Como em pizza. A, i, u são fixas; e, o podem ser abertas ou fechadas","pizza"]]],
+["Leitura em voz alta",[["chiave","chave","Lê-se quiáve","chiave"],["bagno","banheiro","Lê-se bánho","bagno"],["giorno","dia","Lê-se djôrno","giorno"],["amici","amigos","Lê-se amítchi","amici"],["famiglia","família","Lê-se famílha","famiglia"],["zio","tio","Lê-se tsío","zio"],["sciarpa","cachecol","Lê-se chárpa","sciarpa"]]],
+["Cumprimentos",[["Ciao","oi / tchau","Informal","Ciao"],["Buongiorno","bom dia","","Buongiorno"],["Buonasera","boa noite (ao chegar)","","Buonasera"],["Arrivederci","até logo","","Arrivederci"],["Grazie","obrigado","","Grazie"],["Prego","de nada","","Prego"],["Come ti chiami?","como você se chama?","","Come ti chiami?"],["Mi chiamo Gabriel","meu nome é Gabriel","","Mi chiamo Gabriel"],["Non ho capito","não entendi","","Non ho capito"]]]]},
+ko:{nome:"Coreano",corte:85,voz:"ko-KR",mod:[
+["Vogais",[["ㅏ","a","Traço para a direita","아"],["ㅓ","ó (aberto)","Traço para a esquerda","어"],["ㅗ","ô","Traço para cima","오"],["ㅜ","u","Traço para baixo","우"],["ㅡ","u com lábios esticados","Linha deitada","으"],["ㅣ","i","Linha em pé","이"]]],
+["Consoantes",[["ㄱ","g / k","O áudio junta com ㅏ","가"],["ㄴ","n","","나"],["ㄷ","d / t","","다"],["ㄹ","r / l","","라"],["ㅁ","m","","마"],["ㅂ","b / p","","바"],["ㅅ","s","","사"],["ㅈ","dj","","자"],["ㅇ","mudo no início, ng no fim","O áudio junta com ㅏ","아"]]],
+["Sílabas e palavras",[["아이","ai (criança)","ㅇ mudo + vogal","아이"],["우리","uri (nós)","","우리"],["나무","namu (árvore)","","나무"],["바다","bada (mar)","","바다"],["고기","gogi (carne)","","고기"],["머리","móri (cabeça)","","머리"],["오이","oi (pepino)","","오이"],["다리","dari (ponte, perna)","","다리"]]]]}};
+
+const K="idiomas-v1",D=[0,1,3,7,14,30],m=document.getElementById("m");
+let S={ok:{},rev:{}};
+try{S=JSON.parse(localStorage.getItem(K))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert("Não consegui salvar. Exporte seu progresso.")}};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function say(t,l){const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-")===l);u.voice=v.find(v=>/enhanced|premium|aprimorad/i.test(v.name+v.voiceURI))||null;u.lang=l;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function el(tag,txt,fn,cls){const e=document.createElement(tag);e.textContent=txt;if(fn)e.onclick=fn;if(cls)e.className=cls;m.append(e);return e}
+function clear(c){m.innerHTML="";if(c!==undefined)document.body.className=c;scrollTo(0,0)}
+
+function home(){clear("");el("h1","O que vamos treinar hoje?");
+for(const k in L)el("button",L[k].nome,()=>trail(k),"p");
+el("button","Exportar progresso",exp);
+const lb=el("label","Importar progresso",0,"b"),i=document.createElement("input");i.type="file";i.accept=".txt,.json";i.hidden=true;lb.append(i);
+i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.ok||!d.rev)throw 0;S=d;save();alert("Progresso importado.")}catch(e){alert("Esse arquivo não é um backup do app.")}}}
+
+function exp(){const f=new File([JSON.stringify(S)],"progresso-idiomas.txt",{type:"text/plain"});
+if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});
+else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
+
+function trail(k){const g=L[k];clear(k);el("button","Voltar",home);el("h1",g.nome+", módulo 1");
+g.mod.forEach(([n,its],i)=>{const b=el("button",(S.ok[k+i]?"✓ ":"")+n,()=>learn(k,i,0),S.ok[k+i]?"":"p");b.disabled=i>0&&!S.ok[k+(i-1)]});
+const all=g.mod.flatMap(x=>x[1]);
+el("button",(S.ok[k+"P"]?"✓ ":"")+"Prova (mínimo "+g.corte+"%)",()=>quiz(k,mix(all).slice(0,15),"P")).disabled=!S.ok[k+2];
+const due=all.filter(x=>{const r=S.rev[k+x[0]];return r&&r[1]<=Date.now()});
+if(due.length)el("button","Revisar "+due.length+" itens",()=>quiz(k,mix(due).slice(0,15),"R"));
+if(S.ok[k+"P"])el("p","Módulo concluído. O módulo 2 entra depois do seu teste.",0,"c")}
+
+function learn(k,i,n){const g=L[k],its=g.mod[i][1],[t,r,d,f]=its[n];clear();
+el("button","Sair",()=>trail(k));el("div",t,0,"big");el("p",r,0,"c");if(d)el("p",d,0,"c");
+el("button","Ouvir e repetir em voz alta",()=>say(f,g.voz));
+el("button",n+1<its.length?"Próximo":"Praticar",()=>n+1<its.length?learn(k,i,n+1):quiz(k,mix(its),i),"p")}
+
+function quiz(k,qs,tipo,n=0,err=[]){const g=L[k];
+if(n>=qs.length)return end(k,qs,tipo,err);
+const q=qs[n],pool=g.mod.find(x=>x[1].includes(q))[1],ouvir=n%2==1,c=ouvir?0:1;
+const ops=mix([q,...mix(pool.filter(x=>x!==q)).slice(0,3)]);
+clear();el("button","Sair",()=>trail(k));el("p",(n+1)+" de "+qs.length,0,"c");
+if(ouvir){el("button","🔊 Tocar de novo",()=>say(q[3],g.voz));el("p","Qual você ouviu?",0,"c");say(q[3],g.voz)}else el("div",q[0],0,"big");
+let done=false;
+const bs=ops.map(o=>el("button",o[c],()=>{if(done)return;done=true;
+const hit=o===q,key=k+q[0],box=hit?Math.min((S.rev[key]?.[0]||0)+1,5):0;
+S.rev[key]=[box,Date.now()+D[box]*864e5];save();
+if(!hit){err.push(q);bs[ops.indexOf(o)].className="no"}
+bs[ops.indexOf(q)].className="ok";
+if(!ouvir)say(q[3],g.voz);
+el("button","Continuar",()=>quiz(k,qs,tipo,n+1,err),"p").scrollIntoView({block:"nearest"})}))}
+
+function end(k,qs,tipo,err){const g=L[k],pct=Math.round(100*(qs.length-err.length)/qs.length),prova=tipo==="P";
+if(typeof tipo==="number"||(prova&&pct>=g.corte)){S.ok[k+tipo]=1;save()}
+clear();el("div",pct+"%",0,"big");
+if(prova)el("p",pct>=g.corte?"Você passou!":"Ainda não. Revise os itens abaixo e tente de novo.",0,"c");
+err.forEach(x=>el("p",x[0]+" = "+x[1],0,"c"));
+if(err.length)el("button","Refazer só as que errei",()=>quiz(k,mix(err),"R"),"p");
+el("button","Voltar à trilha",()=>trail(k))}
+home();
+</script>
+</body>
+</html>
